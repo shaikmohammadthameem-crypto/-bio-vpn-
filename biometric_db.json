@@ -1,0 +1,8 @@
+{
+  "user@example.com": {
+    "fingerprint": "FP_userexamplecom_enrolled",
+    "meta": {
+      "stored_from": "imported-js"
+    }
+  }
+}

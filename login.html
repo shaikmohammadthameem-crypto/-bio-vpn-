@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise VPN - Login</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0ea5e9, #8b5cf6);
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+        .login-container {
+            background: rgba(0, 0, 0, 0.8);
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(14, 165, 233, 0.5);
+            width: 400px;
+            text-align: center;
+            animation: slideIn 1s ease-out;
+        }
+        @keyframes slideIn {
+            from { transform: translateY(-50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        h2 {
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px #10b981;
+        }
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: none;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+        input:focus {
+            outline: none;
+            box-shadow: 0 0 10px #0ea5e9;
+            background: rgba(255, 255, 255, 0.2);
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: none;
+            border-radius: 5px;
+            background: linear-gradient(45deg, #10b981, #0ea5e9);
+            color: #fff;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        button:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+        button:hover:not(:disabled) {
+            transform: scale(1.02);
+            box-shadow: 0 0 20px #10b981;
+        }
+        .message {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 5px;
+            animation: fadeIn 0.3s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .success {
+            background: rgba(16, 185, 129, 0.2);
+            color: #10b981;
+        }
+        .error {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+        }
+        .code-group {
+            display: flex;
+            gap: 10px;
+            margin: 10px 0;
+        }
+        .code-group input {
+            flex: 1;
+        }
+        .code-group button {
+            width: auto;
+            white-space: nowrap;
+            padding: 12px 20px;
+        }
+        #verificationMessage {
+            margin: 10px 0;
+            font-size: 0.9em;
+            color: #10b981;
+        }
+        .back-link {
+            margin-top: 20px;
+            display: inline-block;
+            color: #0ea5e9;
+            text-decoration: none;
+            transition: color 0.3s ease;
+        }
+        .back-link:hover {
+            color: #10b981;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <h2>Secure Login</h2>
+        <form id="loginForm">
+            <div class="code-group">
+                <input type="email" id="email" placeholder="Enter your email" required>
+                <button type="button" id="sendCodeBtn" onclick="sendVerificationCode()">Send Code</button>
+            </div>
+            <div id="verificationMessage"></div>
+            <input type="text" id="verificationCode" placeholder="Enter verification code" maxlength="6" required>
+            <input type="password" id="password" placeholder="Enter password" required>
+            <button type="submit" id="loginBtn">Login</button>
+        </form>
+        <div id="message"></div>
+        <a href="index.html" class="back-link">Back to Home</a>
+    </div>
+    <script>
+        const form = document.getElementById('loginForm');
+        const messageDiv = document.getElementById('message');
+        const verificationMessage = document.getElementById('verificationMessage');
+        
+        async function sendVerificationCode() {
+            const email = document.getElementById('email').value;
+            if (!email) {
+                showMessage('Please enter your email first', 'error');
+                return;
+            }
+
+            const button = document.getElementById('sendCodeBtn');
+            button.disabled = true;
+            button.textContent = 'Sending...';
+
+            try {
+                const response = await fetch('/send-verification', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ email })
+                });
+
+                const result = await response.json();
+                if (response.ok) {
+                    verificationMessage.textContent = result.message;
+                    startTimer(button);
+                } else {
+                    showMessage(result.error || 'Failed to send code', 'error');
+                    button.disabled = false;
+                    button.textContent = 'Send Code';
+                }
+            } catch (error) {
+                showMessage('Failed to send verification code', 'error');
+                button.disabled = false;
+                button.textContent = 'Send Code';
+            }
+        }
+
+        function startTimer(button) {
+            let seconds = 60;
+            const timer = setInterval(() => {
+                if (seconds <= 0) {
+                    button.disabled = false;
+                    button.textContent = 'Send Code';
+                    clearInterval(timer);
+                } else {
+                    button.textContent = `Resend in ${seconds}s`;
+                    seconds--;
+                }
+            }, 1000);
+        }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const loginBtn = document.getElementById('loginBtn');
+            loginBtn.disabled = true;
+            loginBtn.textContent = 'Logging in...';
+
+            const formData = {
+                email: document.getElementById('email').value,
+                verification_code: document.getElementById('verificationCode').value,
+                password: document.getElementById('password').value
+            };
+
+            try {
+                const response = await fetch('/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(formData)
+                });
+
+                const result = await response.json();
+                
+                if (response.ok) {
+                    showMessage('Login successful! Redirecting...', 'success');
+                    setTimeout(() => {
+                        window.location.href = result.redirect || '/dashboard.html';
+                    }, 1000);
+                } else {
+                    showMessage(result.error || 'Login failed', 'error');
+                    loginBtn.disabled = false;
+                    loginBtn.textContent = 'Login';
+                }
+            } catch (error) {
+                showMessage('Login failed. Please try again.', 'error');
+                loginBtn.disabled = false;
+                loginBtn.textContent = 'Login';
+            }
+        });
+
+        function showMessage(text, type) {
+            messageDiv.textContent = text;
+            messageDiv.className = `message ${type}`;
+        }
+    </script>
+</body>
+</html>

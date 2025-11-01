@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise VPN - Traffic Monitor</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0ea5e9, #8b5cf6);
+            color: #fff;
+        }
+        header {
+            background: rgba(0, 0, 0, 0.8);
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 0 20px rgba(14, 165, 233, 0.5);
+        }
+        h1 {
+            margin: 0;
+            text-shadow: 0 0 10px #10b981;
+        }
+        .monitor {
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 20px;
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+            height: calc(100vh - 100px);
+        }
+        .graph-container {
+            background: rgba(0, 0, 0, 0.7);
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 15px rgba(139, 92, 246, 0.3);
+            transition: all 0.3s ease;
+        }
+        .graph-container:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 0 25px rgba(139, 92, 246, 0.5);
+        }
+        canvas {
+            width: 100% !important;
+            height: 300px !important;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 5px;
+        }
+        .stats {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .stat-card {
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 0 15px rgba(14, 165, 233, 0.3);
+            transition: all 0.3s ease;
+        }
+        .stat-card:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(14, 165, 233, 0.5);
+        }
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #10b981;
+            animation: countUp 2s ease-out;
+        }
+        @keyframes countUp {
+            from { opacity: 0; transform: scale(0.5); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .nav {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .nav a {
+            display: block;
+            width: 50px;
+            height: 50px;
+            background: rgba(0, 0, 0, 0.8);
+            color: #fff;
+            text-decoration: none;
+            text-align: center;
+            line-height: 50px;
+            border-radius: 50%;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 10px rgba(14, 165, 233, 0.3);
+        }
+        .nav a:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 20px rgba(14, 165, 233, 0.6);
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Live Traffic Monitor</h1>
+    </header>
+    <div class="monitor">
+        <div class="graph-container">
+            <h3>Network Traffic Flow</h3>
+            <canvas id="trafficChart"></canvas>
+        </div>
+        <div class="stats">
+            <div class="stat-card">
+                <h4>Upload Speed</h4>
+                <div class="stat-value" id="uploadSpeed">0 Mbps</div>
+            </div>
+            <div class="stat-card">
+                <h4>Download Speed</h4>
+                <div class="stat-value" id="downloadSpeed">0 Mbps</div>
+            </div>
+            <div class="stat-card">
+                <h4>Total Data</h4>
+                <div class="stat-value" id="totalData">0 GB</div>
+            </div>
+            <div class="stat-card">
+                <h4>Active Connections</h4>
+                <div class="stat-value" id="connections">0</div>
+            </div>
+        </div>
+    </div>
+    <nav class="nav">
+        <a href="index.html" title="Home">🏠</a>
+        <a href="dashboard.html" title="Dashboard">📊</a>
+        <a href="security-analytics.html" title="Analytics">📈</a>
+        <a href="settings.html" title="Settings">⚙️</a>
+    </nav>
+    <script>
+        const trafficChart = document.getElementById('trafficChart').getContext('2d');
+        const uploadSpeedEl = document.getElementById('uploadSpeed');
+        const downloadSpeedEl = document.getElementById('downloadSpeed');
+        const totalDataEl = document.getElementById('totalData');
+        const connectionsEl = document.getElementById('connections');
+
+        let trafficData = [];
+        let totalData = 0;
+        let connections = 0;
+
+        function drawTrafficChart() {
+            const ctx = trafficChart;
+            const width = ctx.canvas.width;
+            const height = ctx.canvas.height;
+
+            ctx.clearRect(0, 0, width, height);
+            ctx.strokeStyle = '#0ea5e9';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+
+            trafficData.forEach((point, i) => {
+                const x = (i / trafficData.length) * width;
+                const y = height - (point / 100) * height;
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            });
+
+            ctx.stroke();
+
+            // Add glow effect
+            ctx.shadowColor = '#0ea5e9';
+            ctx.shadowBlur = 10;
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+        }
+
+        function updateStats() {
+            const upload = Math.random() * 50 + 10;
+            const download = Math.random() * 100 + 20;
+            connections = Math.floor(Math.random() * 10) + 1;
+            totalData += (upload + download) / 1000;
+
+            uploadSpeedEl.textContent = upload.toFixed(1) + ' Mbps';
+            downloadSpeedEl.textContent = download.toFixed(1) + ' Mbps';
+            totalDataEl.textContent = totalData.toFixed(2) + ' GB';
+            connectionsEl.textContent = connections;
+
+            trafficData.push(upload + download);
+            if (trafficData.length > 50) trafficData.shift();
+
+            drawTrafficChart();
+        }
+
+        setInterval(updateStats, 1000);
+        updateStats();
+    </script>
+</body>
+</html>

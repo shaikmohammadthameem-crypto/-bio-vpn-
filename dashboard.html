@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise VPN - Dashboard</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0ea5e9, #8b5cf6);
+            color: #fff;
+            overflow-x: hidden;
+        }
+        header {
+            background: rgba(0, 0, 0, 0.8);
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 0 20px rgba(14, 165, 233, 0.5);
+        }
+        h1 {
+            margin: 0;
+            text-shadow: 0 0 10px #10b981;
+        }
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 20px;
+            padding: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+            position: relative;
+        }
+        .card {
+            background: rgba(0, 0, 0, 0.7);
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 15px rgba(139, 92, 246, 0.3);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #0ea5e9, #8b5cf6, #10b981);
+            animation: gradientShift 3s ease-in-out infinite;
+        }
+        @keyframes gradientShift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+        .card:hover {
+            transform: translateY(-5px) rotate(1deg);
+            box-shadow: 0 10px 25px rgba(139, 92, 246, 0.5);
+        }
+        .card:hover::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 100px;
+            height: 100px;
+            background: radial-gradient(circle, rgba(14, 165, 233, 0.3) 0%, transparent 70%);
+            transform: translate(-50%, -50%);
+            animation: pulse 1s ease-out;
+        }
+        @keyframes pulse {
+            0% { transform: translate(-50%, -50%) scale(0); opacity: 1; }
+            100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+        }
+        .floating-elements {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+        }
+        .floating-element {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: rgba(14, 165, 233, 0.3);
+            border-radius: 50%;
+            animation: floatAround 10s infinite linear;
+        }
+        @keyframes floatAround {
+            0% { transform: translate(0, 0) rotate(0deg); }
+            25% { transform: translate(100px, -50px) rotate(90deg); }
+            50% { transform: translate(200px, 0) rotate(180deg); }
+            75% { transform: translate(100px, 50px) rotate(270deg); }
+            100% { transform: translate(0, 0) rotate(360deg); }
+        }
+        .status {
+            text-align: center;
+            font-size: 1.5em;
+            margin-bottom: 10px;
+        }
+        .connected {
+            color: #10b981;
+            animation: pulse 2s infinite;
+        }
+        .disconnected {
+            color: #ef4444;
+        }
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+        .indicator {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            margin: 0 auto 10px;
+            animation: rotate 2s linear infinite;
+        }
+        .connected .indicator {
+            background: conic-gradient(#10b981 0deg, #0ea5e9 180deg, #8b5cf6 360deg);
+        }
+        .disconnected .indicator {
+            background: #ef4444;
+        }
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        button {
+            background: linear-gradient(45deg, #10b981, #0ea5e9);
+            border: none;
+            padding: 10px 20px;
+            color: #fff;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 5px;
+        }
+        button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 15px #10b981;
+        }
+        .nav {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .nav a {
+            display: block;
+            width: 50px;
+            height: 50px;
+            background: rgba(0, 0, 0, 0.8);
+            color: #fff;
+            text-decoration: none;
+            text-align: center;
+            line-height: 50px;
+            border-radius: 50%;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 10px rgba(14, 165, 233, 0.3);
+        }
+        .nav a:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 20px rgba(14, 165, 233, 0.6);
+        }
+        .legend {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 10px;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            font-size: 0.8em;
+        }
+        .color-box {
+            width: 12px;
+            height: 12px;
+            margin-right: 5px;
+            border-radius: 2px;
+        }
+        .chart-controls {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+        .chart-controls button, .chart-controls select {
+            padding: 5px 10px;
+            border: 1px solid #10b981;
+            border-radius: 3px;
+            background: rgba(0,0,0,0.5);
+            color: #fff;
+        }
+        .server-item {
+            padding: 8px;
+            margin: 5px 0;
+            background: rgba(255,255,255,0.1);
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .server-item:hover {
+            background: rgba(16, 185, 129, 0.3);
+        }
+        .server-item.selected {
+            background: rgba(16, 185, 129, 0.5);
+            border: 1px solid #10b981;
+        }
+        .pie-legend {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 10px;
+        }
+        .pie-legend-item {
+            display: flex;
+            align-items: center;
+            margin: 5px;
+            font-size: 0.8em;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>VPN Dashboard</h1>
+    </header>
+    <div class="dashboard">
+        <div class="card">
+            <div class="status connected" id="connectionStatus">
+                <div class="indicator"></div>
+                Connected
+            </div>
+            <p>Server: <span id="currentServer">US-East-1</span></p>
+            <p>IP: <span id="currentIP">192.168.1.1</span></p>
+            <p>Country: <span id="currentCountry">United States</span></p>
+            <button id="connectBtn">Disconnect</button>
+        </div>
+        <div class="card">
+            <h3>Data Usage Analytics</h3>
+            <div class="chart-controls">
+                <button id="toggleChart">Toggle View</button>
+                <select id="timeRange">
+                    <option value="1h">1 Hour</option>
+                    <option value="24h">24 Hours</option>
+                    <option value="7d">7 Days</option>
+                </select>
+            </div>
+            <canvas id="usageChart" width="300" height="200"></canvas>
+            <div class="legend">
+                <div class="legend-item"><span class="color-box" style="background:#10b981;"></span> Upload</div>
+                <div class="legend-item"><span class="color-box" style="background:#0ea5e9;"></span> Download</div>
+                <div class="legend-item"><span class="color-box" style="background:#8b5cf6;"></span> Total</div>
+            </div>
+        </div>
+        <div class="card">
+            <h3>Server Distribution</h3>
+            <canvas id="pieChart" width="250" height="250"></canvas>
+            <div class="pie-legend" id="pieLegend"></div>
+        </div>
+        <div class="card">
+            <h3>Country VPN Options</h3>
+            <input type="text" id="serverSearch" placeholder="Search servers..." style="width: 100%; padding: 8px; margin-bottom: 10px; border: 1px solid #10b981; border-radius: 5px; background: rgba(0,0,0,0.5); color: #fff;">
+            <div id="serverList" style="max-height: 200px; overflow-y: auto;">
+                <!-- Server list will be populated by JS -->
+            </div>
+        </div>
+        <div class="card">
+            <h3>Encryption Status</h3>
+            <p>AES-256 Enabled</p>
+            <div style="width: 100%; height: 10px; background: #333; border-radius: 5px; overflow: hidden;">
+                <div style="width: 100%; height: 100%; background: linear-gradient(90deg, #10b981, #0ea5e9); animation: fill 3s ease-in-out infinite;"></div>
+            </div>
+        </div>
+        <div class="card">
+            <h3>Quick Actions</h3>
+            <button id="killSwitch">Kill Switch</button>
+            <button id="changeServer">Change Server</button>
+            <button id="enable2FA">Enable 2FA</button>
+        </div>
+    </div>
+    <div class="floating-elements" id="floatingElements"></div>
+    <nav class="nav">
+        <a href="index.html" title="Home">🏠</a>
+        <a href="server-selection.html" title="Servers">🌍</a>
+        <a href="security-analytics.html" title="Analytics">📊</a>
+        <a href="settings.html" title="Settings">⚙️</a>
+    </nav>
+    <script>
+        let connected = false;
+        let dataUsage = { upload: 0, download: 0, total: 0 };
+        let chartData = [];
+        let chartMode = 'line'; // 'line' or 'bar'
+        let timeRange = '1h';
+        let selectedServer = null;
+        let currentIP = '--';
+        let originalIP = '192.168.1.100'; // Simulate original IP
+
+        // Load connection state from localStorage
+        if (localStorage.getItem('connected') === 'true') {
+            connected = true;
+            selectedServer = JSON.parse(localStorage.getItem('selectedServer'));
+            currentIP = localStorage.getItem('currentIP');
+        }
+
+        const statusEl = document.getElementById('connectionStatus');
+        const connectBtn = document.getElementById('connectBtn');
+        const usageChart = document.getElementById('usageChart');
+        const pieChart = document.getElementById('pieChart');
+        const serverList = document.getElementById('serverList');
+        const pieLegend = document.getElementById('pieLegend');
+        const floatingElements = document.getElementById('floatingElements');
+
+        // Server data
+        const servers = [
+            { name: 'US-East-1', country: 'United States', ip: '192.168.1.1', load: 45, memory: 85, latency: 12 },
+            { name: 'US-West-2', country: 'United States', ip: '192.168.2.1', load: 32, memory: 78, latency: 18 },
+            { name: 'UK-London', country: 'United Kingdom', ip: '192.168.3.1', load: 67, memory: 92, latency: 25 },
+            { name: 'DE-Frankfurt', country: 'Germany', ip: '192.168.4.1', load: 54, memory: 88, latency: 22 },
+            { name: 'JP-Tokyo', country: 'Japan', ip: '192.168.5.1', load: 41, memory: 76, latency: 35 },
+            { name: 'AU-Sydney', country: 'Australia', ip: '192.168.6.1', load: 38, memory: 82, latency: 42 },
+            { name: 'CA-Toronto', country: 'Canada', ip: '192.168.7.1', load: 29, memory: 71, latency: 15 },
+            { name: 'FR-Paris', country: 'France', ip: '192.168.8.1', load: 63, memory: 89, latency: 28 },
+            { name: 'SG-Singapore', country: 'Singapore', ip: '192.168.9.1', load: 52, memory: 84, latency: 38 },
+            { name: 'BR-SaoPaulo', country: 'Brazil', ip: '192.168.10.1', load: 47, memory: 79, latency: 31 }
+        ];
+
+        function updateStatus() {
+            if (connected) {
+                statusEl.className = 'status connected';
+                statusEl.innerHTML = '<div class="indicator"></div>Connected';
+                connectBtn.textContent = 'Disconnect';
+            } else {
+                statusEl.className = 'status disconnected';
+                statusEl.innerHTML = '<div class="indicator"></div>Disconnected';
+                connectBtn.textContent = 'Connect';
+            }
+        }
+
+        function updateConnectionInfo(server) {
+            document.getElementById('currentServer').textContent = server.name;
+            document.getElementById('currentIP').textContent = currentIP;
+            document.getElementById('currentCountry').textContent = server.country;
+        }
+
+        function generateFakeIP() {
+            return `${Math.floor(Math.random() * 255) + 1}.${Math.floor(Math.random() * 256)}.${Math.floor(Math.random() * 256)}.${Math.floor(Math.random() * 255) + 1}`;
+        }
+
+        function drawAdvancedChart() {
+            const ctx = usageChart.getContext('2d');
+            ctx.clearRect(0, 0, 300, 200);
+
+            if (chartMode === 'line') {
+                // Draw grid
+                ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+                ctx.lineWidth = 1;
+                for (let i = 0; i <= 10; i++) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, i * 20);
+                    ctx.lineTo(300, i * 20);
+                    ctx.stroke();
+                }
+
+                // Draw data lines with gradients
+                const uploadGradient = ctx.createLinearGradient(0, 0, 0, 200);
+                uploadGradient.addColorStop(0, '#10b981');
+                uploadGradient.addColorStop(1, 'rgba(16, 185, 129, 0.3)');
+
+                const downloadGradient = ctx.createLinearGradient(0, 0, 0, 200);
+                downloadGradient.addColorStop(0, '#0ea5e9');
+                downloadGradient.addColorStop(1, 'rgba(14, 165, 233, 0.3)');
+
+                const totalGradient = ctx.createLinearGradient(0, 0, 0, 200);
+                totalGradient.addColorStop(0, '#8b5cf6');
+                totalGradient.addColorStop(1, 'rgba(139, 92, 246, 0.3)');
+
+                // Draw lines
+                drawLine(ctx, chartData.map(d => d.upload), uploadGradient);
+                drawLine(ctx, chartData.map(d => d.download), downloadGradient);
+                drawLine(ctx, chartData.map(d => d.total), totalGradient);
+
+                // Draw green line overlay
+                ctx.strokeStyle = '#10b981';
+                ctx.lineWidth = 3;
+                ctx.shadowColor = '#10b981';
+                ctx.shadowBlur = 10;
+                ctx.beginPath();
+                chartData.forEach((point, i) => {
+                    const x = (i / (chartData.length - 1)) * 280 + 10;
+                    const y = 190 - (point.total / Math.max(...chartData.map(d => d.total))) * 160;
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                });
+                ctx.stroke();
+                ctx.shadowBlur = 0;
+            } else {
+                // Bar chart
+                const barWidth = 280 / chartData.length;
+                chartData.forEach((point, i) => {
+                    const x = i * barWidth + 10;
+                    const uploadHeight = (point.upload / Math.max(...chartData.map(d => d.upload))) * 160;
+                    const downloadHeight = (point.download / Math.max(...chartData.map(d => d.download))) * 160;
+
+                    ctx.fillStyle = '#10b981';
+                    ctx.fillRect(x, 190 - uploadHeight, barWidth / 3, uploadHeight);
+                    ctx.fillStyle = '#0ea5e9';
+                    ctx.fillRect(x + barWidth / 3, 190 - downloadHeight, barWidth / 3, downloadHeight);
+                    ctx.fillStyle = '#8b5cf6';
+                    ctx.fillRect(x + 2 * barWidth / 3, 190 - (point.total / Math.max(...chartData.map(d => d.total))) * 160, barWidth / 3, (point.total / Math.max(...chartData.map(d => d.total))) * 160);
+                });
+            }
+        }
+
+        function drawLine(ctx, data, gradient) {
+            ctx.strokeStyle = gradient;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            data.forEach((value, i) => {
+                const x = (i / (data.length - 1)) * 280 + 10;
+                const maxVal = Math.max(...data);
+                const y = 190 - (value / maxVal) * 160;
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            });
+            ctx.stroke();
+        }
+
+        function drawPieChart() {
+            const ctx = pieChart.getContext('2d');
+            ctx.clearRect(0, 0, 250, 250);
+
+            const centerX = 125;
+            const centerY = 125;
+            const radius = 80;
+
+            const countries = {};
+            servers.forEach(server => {
+                countries[server.country] = (countries[server.country] || 0) + 1;
+            });
+
+            const colors = ['#10b981', '#0ea5e9', '#8b5cf6', '#ef4444', '#f59e0b', '#8b5cf6', '#06b6d4', '#84cc16', '#f97316', '#ec4899'];
+            let startAngle = 0;
+            let legendHtml = '';
+
+            Object.entries(countries).forEach(([country, count], i) => {
+                const sliceAngle = (count / servers.length) * 2 * Math.PI;
+                const endAngle = startAngle + sliceAngle;
+
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.arc(centerX, centerY, radius, startAngle, endAngle);
+                ctx.closePath();
+                ctx.fillStyle = colors[i % colors.length];
+                ctx.fill();
+
+                // Add border
+                ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Legend
+                legendHtml += `<div class="pie-legend-item"><span class="color-box" style="background:${colors[i % colors.length]};"></span> ${country} (${count})</div>`;
+
+                startAngle = endAngle;
+            });
+
+            pieLegend.innerHTML = legendHtml;
+        }
+
+        function populateServerList() {
+            serverList.innerHTML = '';
+            servers.forEach(server => {
+                const serverItem = document.createElement('div');
+                serverItem.className = 'server-item';
+                serverItem.innerHTML = `
+                    <strong>${server.name}</strong> (${server.country})<br>
+                    Load: ${server.load}% | Memory: ${server.memory}% | Latency: ${server.latency}ms
+                `;
+                serverItem.addEventListener('click', () => {
+                    document.querySelectorAll('.server-item').forEach(item => item.classList.remove('selected'));
+                    serverItem.classList.add('selected');
+                    selectedServer = server;
+                    updateConnectionInfo(server);
+                });
+                serverList.appendChild(serverItem);
+            });
+        }
+
+        function createFloatingElements() {
+            for (let i = 0; i < 20; i++) {
+                const element = document.createElement('div');
+                element.className = 'floating-element';
+                element.style.left = Math.random() * 100 + '%';
+                element.style.top = Math.random() * 100 + '%';
+                element.style.animationDelay = Math.random() * 10 + 's';
+                element.style.animationDuration = (Math.random() * 10 + 10) + 's';
+                floatingElements.appendChild(element);
+            }
+        }
+
+        // Event listeners
+        connectBtn.addEventListener('click', () => {
+            if (!connected) {
+                // Simulate connecting to selected server or default
+                const server = selectedServer || servers[0];
+                currentIP = generateFakeIP();
+                updateConnectionInfo(server);
+            } else {
+                currentIP = originalIP;
+            }
+            connected = !connected;
+            updateStatus();
+        });
+
+        document.getElementById('toggleChart').addEventListener('click', () => {
+            chartMode = chartMode === 'line' ? 'bar' : 'line';
+            drawAdvancedChart();
+        });
+
+        document.getElementById('timeRange').addEventListener('change', (e) => {
+            timeRange = e.target.value;
+            // In a real app, this would fetch new data based on time range
+            generateChartData();
+            drawAdvancedChart();
+        });
+
+        document.getElementById('serverSearch').addEventListener('input', (e) => {
+            const searchTerm = e.target.value.toLowerCase();
+            document.querySelectorAll('.server-item').forEach(item => {
+                const text = item.textContent.toLowerCase();
+                item.style.display = text.includes(searchTerm) ? 'block' : 'none';
+            });
+        });
+
+        document.getElementById('killSwitch').addEventListener('click', () => {
+            alert('Kill Switch Activated! All connections terminated.');
+            connected = false;
+            localStorage.setItem('connected', 'false');
+            localStorage.removeItem('selectedServer');
+            localStorage.removeItem('currentIP');
+            updateStatus();
+        });
+
+        document.getElementById('changeServer').addEventListener('click', () => {
+            window.location.href = 'server-selection.html';
+        });
+
+        document.getElementById('enable2FA').addEventListener('click', () => {
+            alert('2FA setup initiated. Check your email/SMS for verification code.');
+        });
+
+        function generateChartData() {
+            chartData = [];
+            const points = timeRange === '1h' ? 60 : timeRange === '24h' ? 24 : 7;
+            for (let i = 0; i < points; i++) {
+                chartData.push({
+                    upload: Math.random() * 100,
+                    download: Math.random() * 100,
+                    total: 0
+                });
+                chartData[i].total = chartData[i].upload + chartData[i].download;
+            }
+        }
+
+        // Initialize
+        updateStatus();
+        if (connected && selectedServer) {
+            updateConnectionInfo(selectedServer);
+        }
+        generateChartData();
+        drawAdvancedChart();
+        drawPieChart();
+        populateServerList();
+        createFloatingElements();
+
+        // Update data every second
+        setInterval(() => {
+            if (connected) {
+                dataUsage.upload += Math.random() * 5;
+                dataUsage.download += Math.random() * 5;
+                dataUsage.total = dataUsage.upload + dataUsage.download;
+
+                chartData.shift();
+                chartData.push({
+                    upload: Math.random() * 100,
+                    download: Math.random() * 100,
+                    total: 0
+                });
+                chartData[chartData.length - 1].total = chartData[chartData.length - 1].upload + chartData[chartData.length - 1].download;
+
+                drawAdvancedChart();
+            }
+        }, 1000);
+    </script>
+</body>
+</html>

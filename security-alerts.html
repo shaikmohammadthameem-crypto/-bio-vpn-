@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise VPN - Security Alerts</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0ea5e9, #8b5cf6);
+            color: #fff;
+        }
+        header {
+            background: rgba(0, 0, 0, 0.8);
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 0 20px rgba(14, 165, 233, 0.5);
+        }
+        h1 {
+            margin: 0;
+            text-shadow: 0 0 10px #10b981;
+        }
+        .alerts-container {
+            max-width: 1000px;
+            margin: 20px auto;
+            padding: 20px;
+        }
+        .alert {
+            background: rgba(0, 0, 0, 0.7);
+            padding: 20px;
+            margin: 10px 0;
+            border-radius: 10px;
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.3);
+            border-left: 5px solid #ef4444;
+            transition: all 0.3s ease;
+            animation: alertPulse 2s infinite;
+        }
+        .alert:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 0 25px rgba(239, 68, 68, 0.5);
+        }
+        @keyframes alertPulse {
+            0% { box-shadow: 0 0 15px rgba(239, 68, 68, 0.3); }
+            50% { box-shadow: 0 0 20px rgba(239, 68, 68, 0.5); }
+            100% { box-shadow: 0 0 15px rgba(239, 68, 68, 0.3); }
+        }
+        .alert.high {
+            border-left-color: #ef4444;
+            background: rgba(239, 68, 68, 0.1);
+        }
+        .alert.medium {
+            border-left-color: #f59e0b;
+            background: rgba(245, 158, 11, 0.1);
+        }
+        .alert.low {
+            border-left-color: #10b981;
+            background: rgba(16, 185, 129, 0.1);
+        }
+        .alert-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .alert-title {
+            font-weight: bold;
+            font-size: 1.2em;
+        }
+        .alert-time {
+            color: #ccc;
+            font-size: 0.9em;
+        }
+        .alert-severity {
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 0.8em;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+        .high .alert-severity {
+            background: #ef4444;
+            color: #fff;
+        }
+        .medium .alert-severity {
+            background: #f59e0b;
+            color: #000;
+        }
+        .low .alert-severity {
+            background: #10b981;
+            color: #fff;
+        }
+        .alert-actions {
+            margin-top: 15px;
+            display: flex;
+            gap: 10px;
+        }
+        button {
+            background: linear-gradient(45deg, #8b5cf6, #0ea5e9);
+            border: none;
+            padding: 8px 15px;
+            color: #fff;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 15px rgba(139, 92, 246, 0.5);
+        }
+        .dismiss {
+            background: linear-gradient(45deg, #ef4444, #8b5cf6);
+        }
+        .dismiss:hover {
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.5);
+        }
+        .nav {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .nav a {
+            display: block;
+            width: 50px;
+            height: 50px;
+            background: rgba(0, 0, 0, 0.8);
+            color: #fff;
+            text-decoration: none;
+            text-align: center;
+            line-height: 50px;
+            border-radius: 50%;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 10px rgba(14, 165, 233, 0.3);
+        }
+        .nav a:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 20px rgba(14, 165, 233, 0.6);
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Security Alerts</h1>
+    </header>
+    <div class="alerts-container" id="alertsContainer">
+        <!-- Alerts will be added here -->
+    </div>
+    <nav class="nav">
+        <a href="index.htm" title="Home">🏠</a>
+        <a href="dashboard.htm" title="Dashboard">📊</a>
+        <a href="session-management.htm" title="Sessions">📱</a>
+        <a href="settings.htm" title="Settings">⚙️</a>
+    </nav>
+    <script>
+        const alertsContainer = document.getElementById('alertsContainer');
+
+        const alertTypes = [
+            { title: 'Suspicious Login Attempt', message: 'Multiple failed login attempts from IP 192.168.1.50', severity: 'high' },
+            { title: 'Malware Detected', message: 'Potential ransomware activity detected on connected device', severity: 'high' },
+            { title: 'Unusual Data Transfer', message: 'Large data upload to unknown server detected', severity: 'medium' },
+            { title: 'VPN Connection Dropped', message: 'Connection to server US-East-1 was interrupted', severity: 'medium' },
+            { title: 'New Device Connected', message: 'Unknown device attempted to join the network', severity: 'low' },
+            { title: 'Encryption Key Rotation', message: 'AES-256 keys rotated successfully', severity: 'low' }
+        ];
+
+        function createAlert(alertData) {
+            const alert = document.createElement('div');
+            alert.className = `alert ${alertData.severity}`;
+            alert.innerHTML = `
+                <div class="alert-header">
+                    <span class="alert-title">${alertData.title}</span>
+                    <span class="alert-severity">${alertData.severity}</span>
+                </div>
+                <div class="alert-time">${new Date().toLocaleString()}</div>
+                <p>${alertData.message}</p>
+                <div class="alert-actions">
+                    <button class="investigate">Investigate</button>
+                    <button class="dismiss">Dismiss</button>
+                </div>
+            `;
+            return alert;
+        }
+
+        function addRandomAlert() {
+            const randomAlert = alertTypes[Math.floor(Math.random() * alertTypes.length)];
+            const alertElement = createAlert(randomAlert);
+            alertsContainer.insertBefore(alertElement, alertsContainer.firstChild);
+        }
+
+        alertsContainer.addEventListener('click', (e) => {
+            if (e.target.classList.contains('dismiss')) {
+                e.target.closest('.alert').remove();
+            } else if (e.target.classList.contains('investigate')) {
+                alert('Investigating alert... (Feature not implemented in demo)');
+            }
+        });
+
+        // Add initial alerts
+        for (let i = 0; i < 3; i++) {
+            setTimeout(addRandomAlert, i * 1000);
+        }
+
+        // Add new alerts periodically
+        setInterval(() => {
+            if (Math.random() < 0.4) {
+                addRandomAlert();
+            }
+        }, 5000);
+    </script>
+</body>
+</html>

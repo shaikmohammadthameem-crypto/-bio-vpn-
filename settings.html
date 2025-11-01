@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise VPN - Settings</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0ea5e9, #8b5cf6);
+            color: #fff;
+        }
+        header {
+            background: rgba(0, 0, 0, 0.8);
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 0 20px rgba(14, 165, 233, 0.5);
+        }
+        h1 {
+            margin: 0;
+            text-shadow: 0 0 10px #10b981;
+        }
+        .settings-container {
+            max-width: 800px;
+            margin: 20px auto;
+            padding: 20px;
+        }
+        .setting-group {
+            background: rgba(0, 0, 0, 0.7);
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 10px;
+            box-shadow: 0 0 15px rgba(139, 92, 246, 0.3);
+            transition: all 0.3s ease;
+        }
+        .setting-group:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 0 25px rgba(139, 92, 246, 0.5);
+        }
+        .setting-group h3 {
+            margin-top: 0;
+            color: #10b981;
+            border-bottom: 2px solid #10b981;
+            padding-bottom: 10px;
+        }
+        .setting-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .setting-item:last-child {
+            border-bottom: none;
+        }
+        .setting-label {
+            font-weight: bold;
+        }
+        .setting-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .toggle {
+            position: relative;
+            width: 50px;
+            height: 24px;
+            background: #ccc;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+        .toggle.active {
+            background: #10b981;
+        }
+        .toggle::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 20px;
+            height: 20px;
+            background: #fff;
+            border-radius: 50%;
+            transition: transform 0.3s ease;
+        }
+        .toggle.active::after {
+            transform: translateX(26px);
+        }
+        select {
+            padding: 8px;
+            border: none;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+        }
+        button {
+            background: linear-gradient(45deg, #10b981, #0ea5e9);
+            border: none;
+            padding: 10px 20px;
+            color: #fff;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px 5px;
+        }
+        button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.5);
+        }
+        .kill-switch {
+            background: linear-gradient(45deg, #ef4444, #8b5cf6);
+        }
+        .kill-switch:hover {
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.5);
+        }
+        .nav {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .nav a {
+            display: block;
+            width: 50px;
+            height: 50px;
+            background: rgba(0, 0, 0, 0.8);
+            color: #fff;
+            text-decoration: none;
+            text-align: center;
+            line-height: 50px;
+            border-radius: 50%;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 10px rgba(14, 165, 233, 0.3);
+        }
+        .nav a:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 20px rgba(14, 165, 233, 0.6);
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Settings</h1>
+    </header>
+    <div class="settings-container">
+        <div class="setting-group">
+            <h3>Security Settings</h3>
+            <div class="setting-item">
+                <span class="setting-label">Kill Switch</span>
+                <div class="setting-control">
+                    <div class="toggle" id="killSwitchToggle"></div>
+                    <button class="kill-switch" id="activateKillSwitch">Activate Now</button>
+                </div>
+            </div>
+            <div class="setting-item">
+                <span class="setting-label">Auto-Reconnect</span>
+                <div class="setting-control">
+                    <div class="toggle active" id="autoReconnectToggle"></div>
+                </div>
+            </div>
+            <div class="setting-item">
+                <span class="setting-label">Two-Factor Authentication</span>
+                <div class="setting-control">
+                    <div class="toggle active" id="twoFactorToggle"></div>
+                </div>
+            </div>
+        </div>
+        <div class="setting-group">
+            <h3>Connection Settings</h3>
+            <div class="setting-item">
+                <span class="setting-label">VPN Protocol</span>
+                <div class="setting-control">
+                    <select id="protocolSelect">
+                        <option value="openvpn">OpenVPN</option>
+                        <option value="wireguard" selected>WireGuard</option>
+                        <option value="ikev2">IKEv2</option>
+                    </select>
+                </div>
+            </div>
+            <div class="setting-item">
+                <span class="setting-label">Encryption Level</span>
+                <div class="setting-control">
+                    <select id="encryptionSelect">
+                        <option value="aes128">AES-128</option>
+                        <option value="aes256" selected>AES-256</option>
+                        <option value="chacha20">ChaCha20</option>
+                    </select>
+                </div>
+            </div>
+            <div class="setting-item">
+                <span class="setting-label">DNS Leak Protection</span>
+                <div class="setting-control">
+                    <div class="toggle active" id="dnsLeakToggle"></div>
+                </div>
+            </div>
+        </div>
+        <div class="setting-group">
+            <h3>Notification Settings</h3>
+            <div class="setting-item">
+                <span class="setting-label">Connection Alerts</span>
+                <div class="setting-control">
+                    <div class="toggle active" id="connectionAlertsToggle"></div>
+                </div>
+            </div>
+            <div class="setting-item">
+                <span class="setting-label">Security Warnings</span>
+                <div class="setting-control">
+                    <div class="toggle active" id="securityWarningsToggle"></div>
+                </div>
+            </div>
+            <div class="setting-item">
+                <span class="setting-label">Data Usage Reports</span>
+                <div class="setting-control">
+                    <div class="toggle" id="dataUsageToggle"></div>
+                </div>
+            </div>
+        </div>
+        <div class="setting-group">
+            <h3>Actions</h3>
+            <button id="saveSettings">Save Settings</button>
+            <button id="resetSettings">Reset to Defaults</button>
+            <button id="exportConfig">Export Configuration</button>
+        </div>
+    </div>
+    <nav class="nav">
+        <a href="index.htm" title="Home">🏠</a>
+        <a href="dashboard.htm" title="Dashboard">📊</a>
+        <a href="connection-logs.htm" title="Logs">📝</a>
+        <a href="security-alerts.htm" title="Alerts">🚨</a>
+    </nav>
+    <script>
+        // Toggle functionality
+        document.querySelectorAll('.toggle').forEach(toggle => {
+            toggle.addEventListener('click', () => {
+                toggle.classList.toggle('active');
+            });
+        });
+
+        // Kill switch activation
+        document.getElementById('activateKillSwitch').addEventListener('click', () => {
+            alert('Kill Switch Activated! All internet connections terminated.');
+            document.getElementById('killSwitchToggle').classList.add('active');
+        });
+
+        // Save settings
+        document.getElementById('saveSettings').addEventListener('click', () => {
+            const settings = {
+                killSwitch: document.getElementById('killSwitchToggle').classList.contains('active'),
+                autoReconnect: document.getElementById('autoReconnectToggle').classList.contains('active'),
+                twoFactor: document.getElementById('twoFactorToggle').classList.contains('active'),
+                protocol: document.getElementById('protocolSelect').value,
+                encryption: document.getElementById('encryptionSelect').value,
+                dnsLeak: document.getElementById('dnsLeakToggle').classList.contains('active'),
+                connectionAlerts: document.getElementById('connectionAlertsToggle').classList.contains('active'),
+                securityWarnings: document.getElementById('securityWarningsToggle').classList.contains('active'),
+                dataUsage: document.getElementById('dataUsageToggle').classList.contains('active')
+            };
+            localStorage.setItem('vpnSettings', JSON.stringify(settings));
+            alert('Settings saved successfully!');
+        });
+
+        // Reset settings
+        document.getElementById('resetSettings').addEventListener('click', () => {
+            if (confirm('Reset all settings to defaults?')) {
+                localStorage.removeItem('vpnSettings');
+                location.reload();
+            }
+        });
+
+        // Export config
+        document.getElementById('exportConfig').addEventListener('click', () => {
+            const config = {
+                protocol: document.getElementById('protocolSelect').value,
+                encryption: document.getElementById('encryptionSelect').value,
+                server: 'US-East-1'
+            };
+            const dataStr = JSON.stringify(config, null, 2);
+            const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+            const exportFileDefaultName = 'vpn-config.json';
+            const linkElement = document.createElement('a');
+            linkElement.setAttribute('href', dataUri);
+            linkElement.setAttribute('download', exportFileDefaultName);
+            linkElement.click();
+        });
+
+        // Load saved settings
+        const savedSettings = localStorage.getItem('vpnSettings');
+        if (savedSettings) {
+            const settings = JSON.parse(savedSettings);
+            if (settings.killSwitch) document.getElementById('killSwitchToggle').classList.add('active');
+            if (settings.autoReconnect) document.getElementById('autoReconnectToggle').classList.add('active');
+            if (settings.twoFactor) document.getElementById('twoFactorToggle').classList.add('active');
+            document.getElementById('protocolSelect').value = settings.protocol || 'wireguard';
+            document.getElementById('encryptionSelect').value = settings.encryption || 'aes256';
+            if (settings.dnsLeak) document.getElementById('dnsLeakToggle').classList.add('active');
+            if (settings.connectionAlerts) document.getElementById('connectionAlertsToggle').classList.add('active');
+            if (settings.securityWarnings) document.getElementById('securityWarningsToggle').classList.add('active');
+            if (settings.dataUsage) document.getElementById('dataUsageToggle').classList.add('active');
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise VPN - Security Analytics</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0ea5e9, #8b5cf6);
+            color: #fff;
+        }
+        header {
+            background: rgba(0, 0, 0, 0.8);
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 0 20px rgba(14, 165, 233, 0.5);
+        }
+        h1 {
+            margin: 0;
+            text-shadow: 0 0 10px #10b981;
+        }
+        .analytics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 20px;
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .chart-container {
+            background: rgba(0, 0, 0, 0.7);
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 15px rgba(139, 92, 246, 0.3);
+            transition: all 0.3s ease;
+        }
+        .chart-container:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 0 25px rgba(139, 92, 246, 0.5);
+        }
+        canvas {
+            width: 100% !important;
+            height: 200px !important;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+        }
+        .threat-list {
+            list-style: none;
+            padding: 0;
+        }
+        .threat-list li {
+            padding: 10px;
+            margin: 5px 0;
+            background: rgba(239, 68, 68, 0.2);
+            border-left: 5px solid #ef4444;
+            border-radius: 5px;
+            animation: fadeIn 0.5s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .encryption-status {
+            text-align: center;
+            font-size: 1.2em;
+            color: #10b981;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+        .nav {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .nav a {
+            display: block;
+            width: 50px;
+            height: 50px;
+            background: rgba(0, 0, 0, 0.8);
+            color: #fff;
+            text-decoration: none;
+            text-align: center;
+            line-height: 50px;
+            border-radius: 50%;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 10px rgba(14, 165, 233, 0.3);
+        }
+        .nav a:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 20px rgba(14, 165, 233, 0.6);
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Security Analytics</h1>
+    </header>
+    <div class="analytics">
+        <div class="chart-container">
+            <h3>Threat Detection</h3>
+            <canvas id="threatChart"></canvas>
+        </div>
+        <div class="chart-container">
+            <h3>Data Usage (GB)</h3>
+            <canvas id="usageChart"></canvas>
+        </div>
+        <div class="chart-container">
+            <h3>Recent Threats</h3>
+            <ul class="threat-list" id="threatList"></ul>
+        </div>
+        <div class="chart-container">
+            <h3>Encryption Status</h3>
+            <div class="encryption-status">
+                AES-256 Active<br>
+                <div style="width: 100%; height: 20px; background: #333; border-radius: 10px; overflow: hidden; margin-top: 10px;">
+                    <div style="width: 100%; height: 100%; background: linear-gradient(90deg, #10b981, #0ea5e9); animation: fill 3s ease-in-out infinite;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <nav class="nav">
+        <a href="index.html" title="Home">🏠</a>
+        <a href="dashboard.html" title="Dashboard">📊</a>
+        <a href="server-selection.html" title="Servers">🌍</a>
+        <a href="settings.html" title="Settings">⚙️</a>
+    </nav>
+    <script>
+        const threatChart = document.getElementById('threatChart').getContext('2d');
+        const usageChart = document.getElementById('usageChart').getContext('2d');
+        const threatList = document.getElementById('threatList');
+
+        let threatData = [5, 3, 8, 2, 6, 4, 7];
+        let usageData = [10, 15, 12, 18, 20, 16, 22];
+
+        function drawBarChart(ctx, data, color) {
+            const width = ctx.canvas.width;
+            const height = ctx.canvas.height;
+            const barWidth = width / data.length - 10;
+            const maxVal = Math.max(...data);
+
+            ctx.clearRect(0, 0, width, height);
+            data.forEach((val, i) => {
+                const barHeight = (val / maxVal) * (height - 20);
+                const x = i * (barWidth + 10) + 5;
+                const y = height - barHeight - 5;
+
+                ctx.fillStyle = color;
+                ctx.fillRect(x, y, barWidth, barHeight);
+
+                ctx.fillStyle = '#fff';
+                ctx.fillText(val, x + barWidth / 2 - 5, y - 5);
+            });
+        }
+
+        function updateCharts() {
+            drawBarChart(threatChart, threatData, '#ef4444');
+            drawBarChart(usageChart, usageData, '#0ea5e9');
+        }
+
+        function addThreat() {
+            const threats = ['Malware Detected', 'Suspicious Login', 'DDoS Attempt', 'Data Breach Alert'];
+            const randomThreat = threats[Math.floor(Math.random() * threats.length)];
+            const li = document.createElement('li');
+            li.textContent = `${new Date().toLocaleTimeString()}: ${randomThreat}`;
+            threatList.appendChild(li);
+            if (threatList.children.length > 5) {
+                threatList.removeChild(threatList.firstChild);
+            }
+        }
+
+        updateCharts();
+        setInterval(() => {
+            threatData.push(Math.floor(Math.random() * 10));
+            usageData.push(Math.floor(Math.random() * 25));
+            if (threatData.length > 7) threatData.shift();
+            if (usageData.length > 7) usageData.shift();
+            updateCharts();
+            if (Math.random() < 0.3) addThreat();
+        }, 3000);
+    </script>
+</body>
+</html>

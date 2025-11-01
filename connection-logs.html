@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise VPN - Connection Logs</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0ea5e9, #8b5cf6);
+            color: #fff;
+        }
+        header {
+            background: rgba(0, 0, 0, 0.8);
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 0 20px rgba(14, 165, 233, 0.5);
+        }
+        h1 {
+            margin: 0;
+            text-shadow: 0 0 10px #10b981;
+        }
+        .logs-container {
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 20px;
+        }
+        .filters {
+            background: rgba(0, 0, 0, 0.7);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 0 15px rgba(139, 92, 246, 0.3);
+        }
+        .filters h3 {
+            margin-top: 0;
+        }
+        .filter-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        select, input[type="date"] {
+            padding: 8px;
+            border: none;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+        }
+        button {
+            background: linear-gradient(45deg, #10b981, #0ea5e9);
+            border: none;
+            padding: 8px 15px;
+            color: #fff;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.5);
+        }
+        .logs-table {
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 0 15px rgba(14, 165, 233, 0.3);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        th {
+            background: rgba(139, 92, 246, 0.3);
+            font-weight: bold;
+        }
+        tr:hover {
+            background: rgba(255, 255, 255, 0.05);
+            transition: background 0.3s ease;
+        }
+        .status {
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 0.8em;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+        .connected {
+            background: #10b981;
+            color: #000;
+        }
+        .disconnected {
+            background: #ef4444;
+            color: #fff;
+        }
+        .nav {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .nav a {
+            display: block;
+            width: 50px;
+            height: 50px;
+            background: rgba(0, 0, 0, 0.8);
+            color: #fff;
+            text-decoration: none;
+            text-align: center;
+            line-height: 50px;
+            border-radius: 50%;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 10px rgba(14, 165, 233, 0.3);
+        }
+        .nav a:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 20px rgba(14, 165, 233, 0.6);
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Connection Logs</h1>
+    </header>
+    <div class="logs-container">
+        <div class="filters">
+            <h3>Filter Logs</h3>
+            <div class="filter-row">
+                <label>Status: <select id="statusFilter">
+                    <option value="all">All</option>
+                    <option value="connected">Connected</option>
+                    <option value="disconnected">Disconnected</option>
+                </select></label>
+                <label>Date From: <input type="date" id="dateFrom"></label>
+                <label>Date To: <input type="date" id="dateTo"></label>
+                <button id="applyFilters">Apply Filters</button>
+                <button id="clearFilters">Clear</button>
+            </div>
+        </div>
+        <div class="logs-table">
+            <table id="logsTable">
+                <thead>
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>Event</th>
+                        <th>Server</th>
+                        <th>IP Address</th>
+                        <th>Status</th>
+                        <th>Duration</th>
+                    </tr>
+                </thead>
+                <tbody id="logsBody">
+                    <!-- Logs will be added here -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <nav class="nav">
+        <a href="index.htm" title="Home">🏠</a>
+        <a href="dashboard.htm" title="Dashboard">📊</a>
+        <a href="security-alerts.htm" title="Alerts">🚨</a>
+        <a href="settings.htm" title="Settings">⚙️</a>
+    </nav>
+    <script>
+        const logsBody = document.getElementById('logsBody');
+        const statusFilter = document.getElementById('statusFilter');
+        const dateFrom = document.getElementById('dateFrom');
+        const dateTo = document.getElementById('dateTo');
+        const applyFilters = document.getElementById('applyFilters');
+        const clearFilters = document.getElementById('clearFilters');
+
+        let logs = [];
+
+        const events = ['Connection Established', 'Connection Lost', 'Server Switch', 'Authentication Success', 'Kill Switch Activated'];
+        const servers = ['US-East-1', 'EU-West-1', 'Asia-Pacific-1', 'Australia-1'];
+        const statuses = ['connected', 'disconnected'];
+
+        function generateLog() {
+            return {
+                timestamp: new Date(Date.now() - Math.random() * 86400000).toLocaleString(),
+                event: events[Math.floor(Math.random() * events.length)],
+                server: servers[Math.floor(Math.random() * servers.length)],
+                ip: `192.168.1.${Math.floor(Math.random() * 255)}`,
+                status: statuses[Math.floor(Math.random() * statuses.length)],
+                duration: Math.floor(Math.random() * 3600) + 's'
+            };
+        }
+
+        function createLogRow(log) {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${log.timestamp}</td>
+                <td>${log.event}</td>
+                <td>${log.server}</td>
+                <td>${log.ip}</td>
+                <td><span class="status ${log.status}">${log.status}</span></td>
+                <td>${log.duration}</td>
+            `;
+            return row;
+        }
+
+        function loadLogs() {
+            logsBody.innerHTML = '';
+            logs.forEach(log => {
+                logsBody.appendChild(createLogRow(log));
+            });
+        }
+
+        function filterLogs() {
+            const status = statusFilter.value;
+            const fromDate = dateFrom.value ? new Date(dateFrom.value) : null;
+            const toDate = dateTo.value ? new Date(dateTo.value) : null;
+
+            const filteredLogs = logs.filter(log => {
+                const logDate = new Date(log.timestamp);
+                const statusMatch = status === 'all' || log.status === status;
+                const dateMatch = (!fromDate || logDate >= fromDate) && (!toDate || logDate <= toDate);
+                return statusMatch && dateMatch;
+            });
+
+            logsBody.innerHTML = '';
+            filteredLogs.forEach(log => {
+                logsBody.appendChild(createLogRow(log));
+            });
+        }
+
+        // Generate initial logs
+        for (let i = 0; i < 20; i++) {
+            logs.push(generateLog());
+        }
+        loadLogs();
+
+        applyFilters.addEventListener('click', filterLogs);
+        clearFilters.addEventListener('click', () => {
+            statusFilter.value = 'all';
+            dateFrom.value = '';
+            dateTo.value = '';
+            loadLogs();
+        });
+
+        // Add new logs periodically
+        setInterval(() => {
+            logs.unshift(generateLog());
+            if (logs.length > 50) logs.pop();
+            loadLogs();
+        }, 10000);
+    </script>
+</body>
+</html>

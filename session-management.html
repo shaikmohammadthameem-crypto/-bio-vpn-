@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise VPN - Session Management</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0ea5e9, #8b5cf6);
+            color: #fff;
+        }
+        header {
+            background: rgba(0, 0, 0, 0.8);
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 0 20px rgba(14, 165, 233, 0.5);
+        }
+        h1 {
+            margin: 0;
+            text-shadow: 0 0 10px #10b981;
+        }
+        .sessions {
+            max-width: 1000px;
+            margin: 20px auto;
+            padding: 20px;
+        }
+        .session-card {
+            background: rgba(0, 0, 0, 0.7);
+            padding: 20px;
+            margin: 10px 0;
+            border-radius: 10px;
+            box-shadow: 0 0 15px rgba(139, 92, 246, 0.3);
+            transition: all 0.3s ease;
+            animation: slideIn 0.5s ease-out;
+        }
+        .session-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 0 25px rgba(139, 92, 246, 0.5);
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-50px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .session-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .device {
+            font-weight: bold;
+            color: #10b981;
+        }
+        .status {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            text-transform: uppercase;
+        }
+        .active {
+            background: #10b981;
+            color: #000;
+        }
+        .inactive {
+            background: #ef4444;
+            color: #fff;
+        }
+        .session-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            margin: 10px 0;
+        }
+        button {
+            background: linear-gradient(45deg, #ef4444, #8b5cf6);
+            border: none;
+            padding: 8px 15px;
+            color: #fff;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 5px;
+        }
+        button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.5);
+        }
+        .add-device {
+            text-align: center;
+            margin-top: 20px;
+        }
+        .add-device button {
+            background: linear-gradient(45deg, #10b981, #0ea5e9);
+        }
+        .add-device button:hover {
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.5);
+        }
+        .nav {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .nav a {
+            display: block;
+            width: 50px;
+            height: 50px;
+            background: rgba(0, 0, 0, 0.8);
+            color: #fff;
+            text-decoration: none;
+            text-align: center;
+            line-height: 50px;
+            border-radius: 50%;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 10px rgba(14, 165, 233, 0.3);
+        }
+        .nav a:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 20px rgba(14, 165, 233, 0.6);
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Session Management</h1>
+    </header>
+    <div class="sessions" id="sessionList">
+        <!-- Sessions will be added here -->
+    </div>
+    <div class="add-device">
+        <button id="addDeviceBtn">Add New Device</button>
+    </div>
+    <nav class="nav">
+        <a href="index.htm" title="Home">🏠</a>
+        <a href="dashboard.htm" title="Dashboard">📊</a>
+        <a href="security-alerts.htm" title="Alerts">🚨</a>
+        <a href="settings.htm" title="Settings">⚙️</a>
+    </nav>
+    <script>
+        const sessionList = document.getElementById('sessionList');
+        const addDeviceBtn = document.getElementById('addDeviceBtn');
+
+        const devices = [
+            { name: 'MacBook Pro', location: 'New York, US', ip: '192.168.1.100', status: 'active' },
+            { name: 'iPhone 13', location: 'London, UK', ip: '192.168.1.101', status: 'active' },
+            { name: 'Windows PC', location: 'Tokyo, JP', ip: '192.168.1.102', status: 'inactive' },
+            { name: 'Android Tablet', location: 'Sydney, AU', ip: '192.168.1.103', status: 'active' }
+        ];
+
+        function createSessionCard(device) {
+            const card = document.createElement('div');
+            card.className = 'session-card';
+            card.innerHTML = `
+                <div class="session-header">
+                    <span class="device">${device.name}</span>
+                    <span class="status ${device.status}">${device.status}</span>
+                </div>
+                <div class="session-details">
+                    <div>Location: ${device.location}</div>
+                    <div>IP: ${device.ip}</div>
+                    <div>Last Active: ${new Date().toLocaleString()}</div>
+                </div>
+                <button class="revokeBtn" data-device="${device.name}">Revoke Access</button>
+                <button class="viewLogsBtn" data-device="${device.name}">View Logs</button>
+            `;
+            return card;
+        }
+
+        function loadSessions() {
+            sessionList.innerHTML = '';
+            devices.forEach(device => {
+                sessionList.appendChild(createSessionCard(device));
+            });
+        }
+
+        sessionList.addEventListener('click', (e) => {
+            if (e.target.classList.contains('revokeBtn')) {
+                const deviceName = e.target.dataset.device;
+                if (confirm(`Revoke access for ${deviceName}?`)) {
+                    const device = devices.find(d => d.name === deviceName);
+                    device.status = 'inactive';
+                    loadSessions();
+                    alert(`Access revoked for ${deviceName}`);
+                }
+            } else if (e.target.classList.contains('viewLogsBtn')) {
+                const deviceName = e.target.dataset.device;
+                alert(`Viewing logs for ${deviceName}... (Feature not implemented in demo)`);
+            }
+        });
+
+        addDeviceBtn.addEventListener('click', () => {
+            const newDevice = {
+                name: prompt('Enter device name:'),
+                location: 'Unknown',
+                ip: '192.168.1.' + (104 + devices.length),
+                status: 'active'
+            };
+            if (newDevice.name) {
+                devices.push(newDevice);
+                loadSessions();
+                alert(`Device ${newDevice.name} added successfully!`);
+            }
+        });
+
+        loadSessions();
+    </script>
+</body>
+</html>
